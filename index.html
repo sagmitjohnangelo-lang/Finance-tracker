@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Personal Finance Tracker</title>
-<meta name="claude:search" content="A personal finance tracker in Philippine pesos with colour-coded side tabs for a dashboard summary, adding entries, transactions, categories and budgets, and savings goals. Log expenses, income and savings on the go by quick text, a short form or a receipt photo, and every tab updates at once. Name your own savings goals with a target amount and date, and see progress, monthly amount needed and pace. Also known as a budget app, expense tracker, savings planner or money diary.">
+<meta name="claude:search" content="A personal finance tracker in Philippine pesos with colour-coded side tabs for a dashboard summary, adding entries, transactions, categories and budgets, and savings goals. Log expenses, income and savings on the go by quick text, a short form or a receipt photo, and every tab updates at once. Name your own savings goals with a target amount and date, and see progress, monthly amount needed and pace. Entries can be deleted one by one with a bin button, or all at once with Start fresh. Also known as a budget app, expense tracker, savings planner or money diary.">
 <style>
 /* VOICE work: a calm, light money tool, read in seconds on a phone
    IDEA a tidy bank app: one ledger behind five views that always agree, with savings jars you name yourself
@@ -88,6 +88,11 @@ button,input,select{font:inherit;color:inherit}
 .day{font-size:13px;color:var(--mute);font-weight:700;margin:16px 0 2px;display:flex;justify-content:space-between}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 8px;border:0;border-top:1px solid var(--line);cursor:pointer;border-radius:8px;background:none;width:100%;text-align:left}
 .row:hover{background:var(--tint)}
+.rw{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;border-top:1px solid var(--line)}
+.rw .row{border-top:0}
+.del{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.del svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.del:hover{color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
 .row .d{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .c{font-size:13px;color:var(--mute)}
 .row .a{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center}
@@ -97,7 +102,8 @@ button,input,select{font:inherit;color:inherit}
 .form{display:grid;gap:16px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--track);border-radius:10px;padding:4px;gap:4px}
 .seg label{text-align:center;padding:9px 4px;cursor:pointer;font-weight:700;border-radius:8px;color:var(--mute)}
-.seg input{position:absolute;opacity:0}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .seg label:has(input:checked){background:var(--card);color:var(--ocean);box-shadow:0 1px 3px #0D264522}
 .fld label{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
 .fld input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px;background:var(--card)}
@@ -107,7 +113,8 @@ button,input,select{font:inherit;color:inherit}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);border-radius:22px;padding:8px 14px;cursor:pointer;font-size:15px;min-height:42px;display:flex;align-items:center;background:var(--card)}
-.chip input{position:absolute;opacity:0}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .chip:has(input:checked){background:var(--ocean);color:#fff;border-color:var(--ocean)}
 .check{display:flex;gap:10px;align-items:center;font-size:15px;min-height:40px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--ocean)}
@@ -136,6 +143,10 @@ button,input,select{font:inherit;color:inherit}
 .contrib .money{flex:1 1 120px}
 .contrib .money input{text-align:left;padding-left:26px}
 .pace{font-size:14px;color:var(--mute);margin:0}
+dialog{border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0D264599}
+.dz{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.sidelink{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:13px;cursor:pointer;padding:8px 12px;text-align:left}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px #0003;z-index:30;max-width:calc(100vw - 32px)}
 .toast button{background:none;border:0;color:var(--bg);text-decoration:underline;font-weight:700;min-height:40px;padding:0 10px;cursor:pointer}
 body[data-view=dashboard],.tab[data-v=dashboard],.acc-dashboard{--ocean:var(--c-dashboard)}
@@ -147,6 +158,7 @@ body[data-view=savings],.tab[data-v=savings],.acc-savings{--ocean:var(--c-saving
 @media(prefers-reduced-motion:no-preference){.trk i{transition:width .45s ease}.view{animation:fade .2s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}}}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}
+ .sidelink{display:none}
  .side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px 6px max(6px,env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);z-index:20;gap:2px}
  .brand,.save{display:none}
  .tab{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;position:relative}
@@ -167,6 +179,7 @@ body[data-view=savings],.tab[data-v=savings],.acc-savings{--ocean:var(--c-saving
  <a class="tab" href="#budgets" data-v="budgets"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Budgets<b id="n-over" hidden></b></a>
  <a class="tab" href="#savings" data-v="savings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Savings<b id="n-goals" hidden></b></a>
  <p class="save" id="savenote">Connecting to your saved data…</p>
+ <button class="sidelink" data-reset>Start fresh…</button>
 </nav>
 
 <div class="main">
@@ -244,6 +257,7 @@ body[data-view=savings],.tab[data-v=savings],.acc-savings{--ocean:var(--c-saving
     <button class="btn o" id="copycsv">Copy as CSV</button>
    </div>
    <div id="list"></div>
+   <div class="dz"><span class="note">Want a clean slate? Delete your entries, goals or both.</span><button class="btn d sm" data-reset>Start fresh…</button></div>
   </div>
  </section>
 
@@ -279,6 +293,15 @@ body[data-view=savings],.tab[data-v=savings],.acc-savings{--ocean:var(--c-saving
 </div>
 
 <input type="file" id="photo" accept="image/*" hidden>
+<dialog id="rdlg"><form class="form" id="rform" style="padding:22px" novalidate>
+ <h2 style="font-size:22px">Start fresh</h2>
+ <p class="note" style="margin:0">Choose what to delete. This clears it on every device you use. You can undo for a few seconds afterwards.</p>
+ <label class="check"><input type="checkbox" id="r-tx" checked><span id="r-txl">All entries</span></label>
+ <label class="check"><input type="checkbox" id="r-goals" checked><span id="r-gl">All savings goals</span></label>
+ <label class="check"><input type="checkbox" id="r-bud"><span>Reset budgets to the defaults</span></label>
+ <p class="err" id="rerr"></p>
+ <div class="btns"><button type="button" class="btn o" id="rcancel">Cancel</button><button type="submit" class="btn d" id="rgo" style="background:var(--warn);color:#fff">Delete</button></div>
+</form></dialog>
 <div class="toast" id="toast" hidden role="status"><span id="toastmsg"></span><button id="toastbtn">Undo</button></div>
 
 <script>
@@ -329,7 +352,7 @@ function makeSamples(){let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;con
   add(6,'saving','Emergency fund','',5000,'sg-1');if(k<3)add(21,'saving','Japan trip','',6000,'sg-2');if(k<4)add(7,'saving','New laptop','',3000,'sg-3');
  }return out}
 const SAMPLES=makeSamples();
-const usingSamples=()=>loaded&&!real.length&&!goals.length;
+const usingSamples=()=>loaded&&!real.length&&!goals.length&&!settings.noSamples;
 const all=()=>usingSamples()?SAMPLES:real;
 const allGoals=()=>usingSamples()?SAMPLE_GOALS:goals;
 const inMonth=(list,y,m)=>{const k=mkey(y,m);return list.filter(t=>t.date.startsWith(k))};
@@ -338,6 +361,8 @@ const byCat=(list,c)=>list.filter(t=>t.cat===c).reduce((a,t)=>a+t.amount,0);
 const goalName=t=>{const g=allGoals().find(g=>g.id===t.goal);return g?g.name:t.cat};
 function amountHTML(t){if(t.type==='saving')return '<span class="a sv">'+(t.amount<0?'Withdrew ':'Saved ')+esc(money.format(Math.abs(t.amount)))+'</span>';return '<span class="a'+(t.type==='income'?' in':'')+'">'+(t.type==='income'?'+':'−')+esc(money.format(t.amount))+'</span>'}
 const rowHTML=t=>{const sv=t.type==='saving';const title=sv?goalName(t):(t.desc||t.cat);const sub=sv?'Savings goal':t.cat;return '<button class="row" data-id="'+esc(t.id)+'"><span class="d">'+esc(title)+'</span>'+amountHTML(t)+'<span class="c">'+esc(sub)+(t.note?' · '+esc(t.note):'')+'</span></button>'};
+const DELSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const rowDel=t=>String(t.id).startsWith('tx-')?'<div class="rw">'+rowHTML(t)+'<button class="del" data-del="'+esc(t.id)+'" aria-label="Delete '+esc(t.type==='saving'?goalName(t):(t.desc||t.cat))+' '+esc(money.format(Math.abs(t.amount)))+'" title="Delete">'+DELSVG+'</button></div>':rowHTML(t);
 const flow=t=>t.type==='income'?t.amount:-t.amount;
 
 /* goal maths: saved, status, monthly need, pace */
@@ -388,7 +413,7 @@ function renderDash(M){const{cur,inc,exp,sav,pinc,pexp,psav,isNow,pd,cats}=M;con
 }
 
 function renderAddSide(){const l=real.filter(t=>t.date===today()).sort((a,b)=>(b.ts||0)-(a.ts||0));
- $('todaylist').innerHTML=l.length?l.map(rowHTML).join(''):'<p class="empty">Nothing added today yet.</p>';
+ $('todaylist').innerHTML=l.length?l.map(rowDel).join(''):'<p class="empty">Nothing added today yet.</p>';
  $('todaysum').textContent=l.length?signed(l.reduce((a,t)=>a+flow(t),0))+' net':''}
 
 function renderFilter(){const sel=$('fcat'),v=sel.value;const gnames=[...new Set(allGoals().map(g=>g.name))];
@@ -399,10 +424,10 @@ function renderList(){
  const match=t=>!f||(f==='@exp'?t.type==='expense':f==='@inc'?t.type==='income':f==='@sav'?t.type==='saving':f.startsWith('g:')?t.type==='saving'&&goalName(t)===f.slice(2):t.cat===f&&t.type!=='saving');
  let l=m.filter(t=>(!q||(t.desc+' '+t.note+' '+t.cat+' '+goalName(t)).toLowerCase().includes(q))&&match(t));
  l.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
- $('txlead').textContent=l.length+' of '+m.length+' entries in '+MON[vm]+' '+vy+', '+signed(l.reduce((a,t)=>a+flow(t),0))+' net after savings. Tap an entry to edit it.';
+ $('txlead').textContent=l.length+' of '+m.length+' entries in '+MON[vm]+' '+vy+', '+signed(l.reduce((a,t)=>a+flow(t),0))+' net after savings. Tap an entry to edit it, or the bin to delete it.';
  if(!l.length){$('list').innerHTML='<p class="empty">'+(q||f?'No transactions match.':'No transactions this month yet.')+'</p>';return}
  let html='',cur='';const days={};l.forEach(t=>{days[t.date]=(days[t.date]||0)+flow(t)});
- for(const t of l){if(t.date!==cur){cur=t.date;html+='<div class="day"><span>'+parseD(t.date).toLocaleDateString('en-AU',{weekday:'long'})+' '+fmtD(t.date)+'</span><span>'+(days[cur]<0?'−':'+')+esc(money.format(Math.abs(days[cur])))+'</span></div>'}html+=rowHTML(t)}
+ for(const t of l){if(t.date!==cur){cur=t.date;html+='<div class="day"><span>'+parseD(t.date).toLocaleDateString('en-AU',{weekday:'long'})+' '+fmtD(t.date)+'</span><span>'+(days[cur]<0?'−':'+')+esc(money.format(Math.abs(days[cur])))+'</span></div>'}html+=rowDel(t)}
  $('list').innerHTML=html;
 }
 $('search').addEventListener('input',renderList);$('fcat').addEventListener('change',renderList);
@@ -417,7 +442,7 @@ function renderBudgets(M){const{cats,cur,exp}=M;const tb=cats.reduce((a,x)=>a+x.
  const ins=INC.map(c=>({c,v:byCat(cur.filter(t=>t.type==='income'),c)}));const im=Math.max(...ins.map(x=>x.v),1);
  $('incs').innerHTML=ins.map(x=>'<div class="mini" style="grid-template-columns:9em minmax(0,1fr) auto"><span>'+x.c+'</span><div class="trk"><i style="width:'+(x.v/im*100).toFixed(1)+'%;background:var(--conc)"></i></div><span class="num">'+esc(money.format(x.v))+'</span></div>').join('');
 }
-let bt;$('cats').addEventListener('input',e=>{const el=e.target;if(!el.dataset.c)return;clearTimeout(bt);bt=setTimeout(async()=>{const v=num(el.value);const b={...settings.budgets};if(v>0)b[el.dataset.c]=Math.round(v);else delete b[el.dataset.c];if(JSON.stringify(b)===JSON.stringify(settings.budgets))return;settings={budgets:b};try{await saveSettings();render()}catch(err){toast('Could not save budget')}},600)});
+let bt;$('cats').addEventListener('input',e=>{const el=e.target;if(!el.dataset.c)return;clearTimeout(bt);bt=setTimeout(async()=>{const v=num(el.value);const b={...settings.budgets};if(v>0)b[el.dataset.c]=Math.round(v);else delete b[el.dataset.c];if(JSON.stringify(b)===JSON.stringify(settings.budgets))return;settings={...settings,budgets:b};try{await saveSettings();render()}catch(err){toast('Could not save budget')}},600)});
 
 /* savings goals */
 function renderGoals(M){const gs=allGoals().map(g=>({g,s:goalStats(g)}));
@@ -462,7 +487,8 @@ $('goals').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.c
 function show(v){if(v==='trends')v='savings';if(!VIEWS.includes(v))v='dashboard';view=v;document.body.dataset.view=v;VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('.tab').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0);if(v==='add'&&!editing&&matchMedia('(hover:hover)').matches)setTimeout(()=>$('f-amt').focus(),50)}
 function go(v){if(location.hash==='#'+v)show(v);else location.hash=v}
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
-document.addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const t=all().find(x=>x.id===r.dataset.id);if(t)openForm(t.type,t)});
+document.addEventListener('click',async e=>{const d=e.target.closest('[data-del]');if(d){const t=real.find(x=>x.id===d.dataset.del);if(!t)return;d.disabled=true;try{await delTx(t.id);if(editing&&editing.id===t.id)resetForm('expense');toast('Deleted '+(t.type==='saving'?goalName(t):t.desc||t.cat)+' '+money.format(Math.abs(t.amount)),{label:'Undo',fn:()=>saveTx(t)},8000)}catch(err){d.disabled=false;toast('Could not delete. Try again.')}return}
+ const r=e.target.closest('.row');if(!r)return;const t=all().find(x=>x.id===r.dataset.id);if(t)openForm(t.type,t)});
 $('prev').onclick=()=>{const d=new Date(vy,vm-1,1);vy=d.getFullYear();vm=d.getMonth();render()};
 $('next').onclick=()=>{const d=new Date(vy,vm+1,1);if(d>now)return;vy=d.getFullYear();vm=d.getMonth();render()};
 
@@ -477,7 +503,7 @@ async function saveTx(t){const body=clean(t);if(db&&uidv){await col().doc(t.id).
 async function delTx(id){if(db&&uidv){await col().doc(id).delete()}else{real=real.filter(x=>x.id!==id);localSave();render()}}
 async function saveGoal(g){const body=cleanGoal(g);if(db&&uidv){await col().doc(g.id).set(body)}else{const i=goals.findIndex(x=>x.id===g.id);if(i>=0)goals[i]={id:g.id,...body};else goals.push({id:g.id,...body});localSave();render()}}
 async function delGoal(id){if(db&&uidv){await col().doc(id).delete()}else{goals=goals.filter(x=>x.id!==id);localSave();render()}}
-async function saveSettings(){if(db&&uidv)await col().doc('settings').set({budgets:settings.budgets});else LS.set('pft.settings',settings)}
+async function saveSettings(){if(db&&uidv)await col().doc('settings').set({budgets:settings.budgets,noSamples:!!settings.noSamples});else LS.set('pft.settings',settings)}
 const readLocal=()=>{real=(LS.get('pft.tx')||[]).filter(t=>t&&t.id).map(t=>({id:t.id,...clean(t)}));goals=(LS.get('pft.goals')||[]).filter(g=>g&&g.id).map(g=>({id:g.id,...cleanGoal(g)}));settings=LS.get('pft.settings')||settings};
 window.addEventListener('storage',e=>{if(db||!loaded||!e.key||!e.key.startsWith('pft.'))return;readLocal();render()});
 function localMode(msg){readLocal();loaded=true;$('savenote').textContent=msg;render()}
@@ -550,8 +576,25 @@ $('copycsv').onclick=async()=>{const l=inMonth(all(),vy,vm).sort((a,b)=>a.date.l
  const csv=['Date,Type,Category or goal,Description,Note,Amount (PHP)',...l.map(t=>[fmtD(t.date),t.type,q(t.type==='saving'?goalName(t):t.cat),q(t.desc),q(t.note||''),flow(t).toFixed(2)].join(','))].join('\n');
  try{await navigator.clipboard.writeText(csv);toast('Copied '+l.length+' rows for '+MON[vm])}catch(e){toast('Copy was blocked by the browser')}};
 
+/* start fresh: delete entries, goals, optionally budgets */
+const rdlg=$('rdlg');
+document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{$('r-txl').textContent='All entries ('+real.length+')';$('r-gl').textContent='All savings goals ('+goals.length+')';$('rerr').textContent='';$('rgo').disabled=false;$('rgo').textContent='Delete';rdlg.showModal()});
+$('rcancel').onclick=()=>rdlg.close();
+$('rform').addEventListener('submit',async e=>{e.preventDefault();const dt=$('r-tx').checked,dg=$('r-goals').checked,dbud=$('r-bud').checked;
+ if(!dt&&!dg&&!dbud){$('rerr').textContent='Tick at least one thing to delete.';return}
+ const bt=dt?[...real]:[],bg=dg?[...goals]:[],bs=JSON.parse(JSON.stringify(settings));const total=bt.length+bg.length;let done=0;
+ $('rgo').disabled=true;
+ try{
+  if(db&&uidv){for(const x of [...bt,...bg]){await col().doc(x.id).delete();done++;$('rgo').textContent='Deleting '+done+' of '+total+'…'}}
+  else{if(dt)real=[];if(dg)goals=[];localSave()}
+  settings={budgets:dbud?{...DEFBUD}:settings.budgets,noSamples:true};await saveSettings();
+  rdlg.close();vy=now.getFullYear();vm=now.getMonth();resetForm('expense');render();go('dashboard');
+  toast('Deleted '+bt.length+' entr'+(bt.length===1?'y':'ies')+' and '+bg.length+' goal'+(bg.length===1?'':'s'),{label:'Undo',fn:async()=>{for(const g of bg)await saveGoal(g);for(const t of bt)await saveTx(t);settings=bs;await saveSettings();render();toast('Restored')}},12000);
+ }catch(err){$('rerr').textContent='Stopped after '+done+' of '+total+'. Check your connection and try again.';$('rgo').disabled=false;$('rgo').textContent='Try again'}
+});
+
 /* toast */
-let tt;function toast(msg,act){const el=$('toast');$('toastmsg').textContent=msg;const b=$('toastbtn');b.hidden=!act;if(act){b.textContent=act.label;b.onclick=async()=>{el.hidden=true;await act.fn()}}el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,5000)}
+let tt;function toast(msg,act,ms){const el=$('toast');$('toastmsg').textContent=msg;const b=$('toastbtn');b.hidden=!act;if(act){b.textContent=act.label;b.onclick=async()=>{el.hidden=true;await act.fn()}}el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,ms||5000)}
 
 /* start */
 resetForm('expense');show(location.hash.slice(1));render();
@@ -562,7 +605,7 @@ resetForm('expense');show(location.hash.slice(1));render();
   if(!d||!uidv){clearTimeout(timer);localMode('Entries are saved in this browser only.');return}
   db=d;
   col().onSnapshot(snap=>{
-   const tx=[],gl=[];for(const doc of snap.docs){const v=doc.data();if(doc.id==='settings'){settings={budgets:{...(v.budgets||{})}}}else if(doc.id.startsWith('tx-'))tx.push({id:doc.id,...clean(v)});else if(doc.id.startsWith('goal-'))gl.push({id:doc.id,...cleanGoal(v)})}
+   const tx=[],gl=[];for(const doc of snap.docs){const v=doc.data();if(doc.id==='settings'){settings={budgets:{...(v.budgets||{})},noSamples:!!v.noSamples}}else if(doc.id.startsWith('tx-'))tx.push({id:doc.id,...clean(v)});else if(doc.id.startsWith('goal-'))gl.push({id:doc.id,...cleanGoal(v)})}
    real=tx;goals=gl.sort((a,b)=>a.ts-b.ts);if(!snap.metadata.fromCache){clearTimeout(timer);loaded=true;$('savenote').textContent='Saved privately to your account and synced across your devices.'}render();
   },err=>{clearTimeout(timer);db=null;localMode('Saved data is unavailable right now. Entries are kept in this browser for now.')});
  }catch(e){clearTimeout(timer);localMode('Entries are saved in this browser only.')}
